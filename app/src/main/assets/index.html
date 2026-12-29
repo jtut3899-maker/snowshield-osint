@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>SnowShield</title>
+<style>
+:root{--bg:#000;--panel:#0b1017;--line:#1e2a39;--text:#eef6ff;--muted:#8fa2ba;--ice:#8fd8ff;--on-ice:#00131f;--dim:#243246;--ok:#5ee6a8;--warn:#ffc857;--bad:#ff6b7a}
+html[data-theme="light"]{--bg:#fff;--panel:#f1f7fe;--line:#d5e3f2;--text:#0a1a2c;--muted:#53687f;--ice:#0969c6;--on-ice:#fff;--dim:#cbdbec;--ok:#0c7a4c;--warn:#945d00;--bad:#c4243e}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--text);font:16px/1.45 system-ui,Roboto,sans-serif;min-height:100%}
+body{overflow-x:hidden;-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+#snow{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.screen{position:relative;z-index:1;max-width:440px;margin:0 auto;padding:20px 22px 24px;min-height:100vh;display:flex;flex-direction:column}
+.screen[hidden]{display:none}
+h1{font:200 40px/1.1 sans-serif-thin,system-ui,Roboto,sans-serif;letter-spacing:.01em}
+h2{font:300 28px/1.2 sans-serif-light,system-ui,Roboto,sans-serif;overflow-wrap:break-word}
+h3{font-size:18px;font-weight:600;margin-bottom:4px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn{display:block;width:100%;padding:15px 16px;margin-top:12px;border-radius:14px;border:1px solid var(--ice);background:var(--ice);color:var(--on-ice);font-weight:600;text-align:center;text-decoration:none;transition:transform .08s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--panel);color:var(--text);border-color:var(--line)}
+.btn.danger{background:var(--panel);color:var(--bad);border-color:var(--bad)}
+.field{display:block;width:100%;margin-top:12px;padding:15px 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit}
+textarea.field{min-height:104px;resize:vertical}
+.err{color:var(--bad);min-height:24px;margin-top:8px;font-size:14px}
+.creator{margin-top:auto;padding:22px 0 0;text-align:center;color:var(--muted);text-decoration:none;font-size:14px}
+.creator b{color:var(--ice);font-weight:600}
+/* crystal */
+.crystal{display:block;fill:none;stroke-linecap:round;overflow:visible}
+.crystal .dim{stroke:var(--dim);stroke-width:3.5}
+.crystal .lit{stroke:var(--ice);stroke-width:3.5}
+.crystal circle{transition:r .9s ease}
+/* auth */
+.brand{text-align:center;margin:14px 0 24px}
+.brand .crystal{width:108px;height:108px;margin:0 auto 10px}
+.seg{display:flex;padding:4px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.seg button{flex:1;padding:11px;border-radius:10px;color:var(--muted)}
+.seg button.on{background:var(--ice);color:var(--on-ice);font-weight:600}
+.anon{display:flex;align-items:flex-start;margin-top:22px;color:var(--ice);font-size:14px}
+.anon svg{margin-right:10px}
+/* pin */
+.center{align-items:center;text-align:center}
+.back{align-self:flex-start;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:flex;align-items:center;justify-content:center;flex:none}
+.center h2{margin-top:18px}
+.dots{display:flex;justify-content:center;margin-top:30px}
+.dots i{width:16px;height:16px;margin:0 9px;transform:rotate(45deg);border:1.5px solid var(--muted);border-radius:3px;transition:background .12s,transform .12s}
+.dots i.on{background:var(--ice);border-color:var(--ice);transform:rotate(45deg) scale(1.2)}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-10px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+.keypad{display:grid;grid-template-columns:repeat(3,76px);grid-gap:14px 22px;justify-content:center;margin-top:16px}
+.keypad button{height:76px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font:300 30px sans-serif-light,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;transition:transform .08s,background .08s}
+.keypad button:active{background:var(--ice);color:var(--on-ice);transform:scale(.92)}
+/* menu */
+.top{display:flex;justify-content:space-between;align-items:center}
+.top>div{min-width:0;padding-right:12px}
+.ring{position:relative;width:100%;max-width:370px;margin:28px auto 8px}
+.ring:before{content:"";display:block;padding-top:100%}
+.ring .core{position:absolute;left:28%;top:28%;width:44%;height:44%}
+.ring .core .crystal{width:100%;height:100%}
+.node{position:absolute;width:27%;height:27%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;transition:transform .1s}
+.node:active{transform:translate(-50%,-50%) scale(.9)}
+.node .hex{position:absolute;top:0;left:0;width:100%;height:100%;fill:var(--panel);stroke:var(--line);stroke-width:2}
+.node:active .hex{stroke:var(--ice)}
+.node .i,.node span{position:relative}
+.node .i{color:var(--ice);margin-bottom:4px;width:26px;height:26px}
+.status{text-align:center;margin-top:14px}
+/* sections */
+.bar{display:flex;align-items:center;margin-bottom:8px}
+.bar h2{margin-left:14px;font-size:24px}
+.block{padding:22px 0;border-bottom:1px solid var(--line)}
+.block:last-of-type{border-bottom:0}
+.gen{margin-top:12px;padding:15px 16px;border-radius:14px;border:1px dashed var(--line);font:18px monospace;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;background:var(--bg)}
+.row{display:flex}
+.row .btn+.btn{margin-left:10px}
+.result{overflow-wrap:anywhere}
+.verdict{margin-top:14px;font-weight:600}
+.verdict.ok{color:var(--ok)}.verdict.warn{color:var(--warn)}.verdict.bad{color:var(--bad)}
+.result ul{margin:8px 0 0 18px}
+.result li{margin-top:5px;font-size:15px}
+.meter{height:6px;border-radius:3px;background:var(--dim);margin-top:12px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;transition:width .3s}
+.checks{list-style:none;margin-top:6px}
+.check{display:flex;align-items:flex-start;width:100%;text-align:left;padding:11px 0}
+.check i{flex:none;width:22px;height:22px;margin:1px 13px 0 0;border-radius:7px;border:1.5px solid var(--muted);position:relative}
+.check.on i{background:var(--ok);border-color:var(--ok)}
+.check.on i:after{content:"";position:absolute;left:6px;top:2px;width:6px;height:11px;border:solid var(--bg);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.setting{display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
+.setting .seg{width:190px}
+.switch{width:56px;height:32px;border-radius:16px;background:var(--dim);position:relative}
+.switch:after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.switch[aria-checked="true"]{background:var(--ice)}
+.switch[aria-checked="true"]:after{left:28px}
+.modal{position:fixed;top:0;left:0;right:0;bottom:0;z-index:5;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center}
+.modal[hidden]{display:none}
+.sheet{width:100%;max-width:440px;padding:24px 22px;background:var(--bg);border:1px solid var(--line);border-radius:22px 22px 0 0}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:6;padding:11px 18px;border-radius:22px;background:var(--text);color:var(--bg);font-size:14px;white-space:nowrap}
+.toast[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <path id="arm" d="M0 0V-88M0-30L-15-45M0-30L15-45M0-53L-18-71M0-53L18-71M0-74L-9-83M0-74L9-83M0-13L11-19"/>
+    <g id="flake">
+      <use href="#arm"/><use href="#arm" transform="rotate(60)"/><use href="#arm" transform="rotate(120)"/>
+      <use href="#arm" transform="rotate(180)"/><use href="#arm" transform="rotate(240)"/><use href="#arm" transform="rotate(300)"/>
+    </g>
+  </defs>
+</svg>
+
+<!-- Регистрация и вход -->
+<section class="screen" id="s-auth">
+  <div class="brand">
+    <svg class="crystal" viewBox="-100 -100 200 200" aria-hidden="true"><use class="lit" href="#flake"/></svg>
+    <h1>SnowShield</h1>
+    <p class="muted">Защита своих данных</p>
+  </div>
+  <div class="seg">
+    <button type="button" id="tab-reg" class="on">Регистрация</button>
+    <button type="button" id="tab-log">Вход</button>
+  </div>
+  <p class="anon">
+    <svg class="i" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>
+    <span>Всё анонимно. Ник и пароль хранятся только на этом телефоне, приложение само ничего не отправляет. Поиск открывается в браузере.</span>
+  </p>
+  <input id="nick" class="field" maxlength="20" placeholder="Придумайте ник" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Ник">
+  <p class="err" id="auth-err" role="alert"></p>
+  <button type="button" class="btn" id="auth-next">Далее</button>
+  <a class="creator" href="https://t.me/teletrollgram">Создатель проекта: <b>@teletrollgram</b></a>
+</section>
+
+<!-- Пароль -->
+<section class="screen center" id="s-pin" hidden>
+  <button type="button" class="back" data-back aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <h2 id="pin-title"></h2>
+  <p class="muted small" id="pin-sub"></p>
+  <div class="dots" id="dots"><i></i><i></i><i></i><i></i><i></i></div>
+  <p class="err" id="pin-err" role="alert"></p>
+  <div class="keypad" id="keypad">
+    <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
+    <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
+    <button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button>
+    <span></span><button type="button" data-d="0">0</button>
+    <button type="button" data-d="del" aria-label="Стереть"><svg class="i" viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/></svg></button>
+  </div>
+</section>
+
+<!-- Главное меню -->
+<section class="screen" id="s-menu" hidden>
+  <header class="top">
+    <div><p class="muted">Привет,</p><h2 id="hello"></h2></div>
+    <button type="button" class="back" id="theme-quick" aria-label="Сменить цвет фона"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor"/></svg></button>
+  </header>
+  <nav class="ring">
+    <div class="core">
+      <svg class="crystal" viewBox="-100 -100 200 200" aria-hidden="true">
+        <defs><clipPath id="grow"><circle id="grow-c" cx="0" cy="0" r="0"/></clipPath></defs>
+        <use class="dim" href="#flake"/>
+        <use class="lit" href="#flake" clip-path="url(#grow)"/>
+      </svg>
+    </div>
+    <button type="button" class="node" data-go="nick" style="left:50%;top:14%">
+      <svg class="hex" viewBox="0 0 100 100"><polygon points="50,2 92,26 92,74 50,98 8,74 8,26"/></svg>
+      <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Ник</span>
+    </button>
+    <button type="button" class="node" data-go="phone" style="left:81.2%;top:32%">
+      <svg class="hex" viewBox="0 0 100 100"><polygon points="50,2 92,26 92,74 50,98 8,74 8,26"/></svg>
+      <svg class="i" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18h2"/></svg><span>Номер</span>
+    </button>
+    <button type="button" class="node" data-go="mail" style="left:81.2%;top:68%">
+      <svg class="hex" viewBox="0 0 100 100"><polygon points="50,2 92,26 92,74 50,98 8,74 8,26"/></svg>
+      <svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7.5l8 6 8-6"/></svg><span>Почта</span>
+    </button>
+    <button type="button" class="node" data-go="link" style="left:50%;top:86%">
+      <svg class="hex" viewBox="0 0 100 100"><polygon points="50,2 92,26 92,74 50,98 8,74 8,26"/></svg>
+      <svg class="i" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 006.4 0l3-3a4.5 4.5 0 00-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 00-6.4 0l-3 3a4.5 4.5 0 006.4 6.4l1.2-1.2"/></svg><span>Ссылка</span>
+    </button>
+    <button type="button" class="node" data-go="settings" style="left:18.8%;top:68%">
+      <svg class="hex" viewBox="0 0 100 100"><polygon points="50,2 92,26 92,74 50,98 8,74 8,26"/></svg>
+      <svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.4"/><circle cx="8.5" cy="17" r="2.4"/></svg><span>Настройки</span>
+    </button>
+    <button type="button" class="node" data-go="about" style="left:18.8%;top:32%">
+      <svg class="hex" viewBox="0 0 100 100"><polygon points="50,2 92,26 92,74 50,98 8,74 8,26"/></svg>
+      <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg><span>О проекте</span>
+    </button>
+  </nav>
+  <p class="status" id="status"></p>
+  <p class="status muted small">Отмечайте шаги в разделах, и кристалл будет расти.</p>
+  <a class="creator" href="https://t.me/teletrollgram">Создатель проекта: <b>@teletrollgram</b></a>
+</section>
+
+<!-- Ник -->
+<section class="screen" id="s-nick" hidden>
+  <header class="bar"><button type="button" class="back" data-back aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Защита ника</h2></header>
+  <div class="block">
+    <h3>Найти свои следы</h3>
+    <p class="muted small">Ссылки откроются в браузере, и сайт увидит ваш запрос. Ищите свои данные.</p>
+    <input id="f-nick" class="field" placeholder="Ник для поиска" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <svg id="map" viewBox="-180 -160 360 320" style="width:100%;display:block"></svg><div id="r-nick"></div>
+  </div>
+  <div class="block">
+    <h3>Что выдаёт ваш ник</h3>
+    <p class="muted small">Проверка идёт на телефоне, ничего не отправляется.</p>
+    <input id="nick-in" class="field" maxlength="40" placeholder="Ваш ник" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button type="button" class="btn" id="nick-run">Проверить ник</button>
+    <div class="result" id="nick-out" aria-live="polite"></div>
+  </div>
+  <div class="block">
+    <h3>Новый анонимный ник</h3>
+    <p class="gen" id="gen-nick">Нажмите «Придумать»</p>
+    <div class="row"><button type="button" class="btn ghost" id="nick-gen">Придумать</button><button type="button" class="btn ghost" id="nick-copy">Скопировать</button></div>
+  </div>
+  <div class="block">
+    <h3>Чтобы ник не привёл к вам</h3>
+    <ul class="checks" data-group="nick"></ul>
+  </div>
+</section>
+
+<!-- Номер -->
+<section class="screen" id="s-phone" hidden>
+  <header class="bar"><button type="button" class="back" data-back aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Защита номера</h2></header>
+  <div class="block">
+    <h3>Найти свои следы</h3>
+    <p class="muted small">Ссылки откроются в браузере, и сайт увидит ваш запрос. Ищите свои данные.</p>
+    <input id="f-phone" class="field" placeholder="Ваш номер с кодом страны, +372…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div id="r-phone"></div>
+  </div>
+  <div class="block">
+    <h3>Спрятать и обезопасить номер</h3>
+    <ul class="checks" data-group="phone"></ul>
+  </div>
+  <div class="block">
+    <h3>Проверить подозрительное сообщение</h3>
+    <p class="muted small">Вставьте SMS или сообщение, которое вам прислали.</p>
+    <textarea id="sms-in" class="field" placeholder="Текст сообщения"></textarea>
+    <button type="button" class="btn" id="sms-run">Проверить сообщение</button>
+    <div class="result" id="sms-out" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- Почта -->
+<section class="screen" id="s-mail" hidden>
+  <header class="bar"><button type="button" class="back" data-back aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Защита почты</h2></header>
+  <div class="block">
+    <h3>Найти свои следы</h3>
+    <p class="muted small">Ссылки откроются в браузере, и сайт увидит ваш запрос. Ищите свои данные.</p>
+    <input id="f-mail" class="field" placeholder="Ваша почта" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div id="r-mail"></div>
+  </div>
+  <div class="block">
+    <h3>Утечки вашей почты</h3>
+    <p class="muted small">Откроется сайт Have I Been Pwned в браузере. Вводите там свою почту.</p>
+    <a class="btn" href="https://haveibeenpwned.com/">Проверить на утечки</a>
+  </div>
+  <div class="block">
+    <h3>Надёжен ли пароль</h3>
+    <p class="muted small">Оценка считается на телефоне и никуда не уходит.</p>
+    <input id="pw-in" class="field" type="password" placeholder="Пароль для проверки" autocomplete="off">
+    <div class="meter"><i id="pw-bar"></i></div>
+    <div class="result" id="pw-out" aria-live="polite"></div>
+  </div>
+  <div class="block">
+    <h3>Новый надёжный пароль</h3>
+    <p class="gen" id="gen-pw">Нажмите «Придумать»</p>
+    <div class="row"><button type="button" class="btn ghost" id="pw-gen">Придумать</button><button type="button" class="btn ghost" id="pw-copy">Скопировать</button></div>
+  </div>
+  <div class="block">
+    <h3>Защитить ящик</h3>
+    <ul class="checks" data-group="mail"></ul>
+  </div>
+</section>
+
+<!-- Ссылка -->
+<section class="screen" id="s-link" hidden>
+  <header class="bar"><button type="button" class="back" data-back aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Проверка ссылки</h2></header>
+  <div class="block">
+    <h3>Домен и IP</h3>
+    <p class="muted small">Открытые данные о сайте или сервере. Ссылки откроются в браузере.</p>
+    <input id="f-dom" class="field" placeholder="example.com или 8.8.8.8" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div id="r-dom"></div>
+  </div>
+  <div class="block">
+    <h3>Не ведёт ли ссылка в ловушку</h3>
+    <p class="muted small">Ссылка не открывается: приложение только разбирает адрес.</p>
+    <input id="link-in" class="field" type="url" placeholder="Вставьте ссылку" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button type="button" class="btn" id="link-run">Проверить ссылку</button>
+    <div class="result" id="link-out" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- Настройки -->
+<section class="screen" id="s-settings" hidden>
+  <header class="bar"><button type="button" class="back" data-back aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Настройки</h2></header>
+  <div class="setting"><span>Цвет фона</span><div class="seg"><button type="button" id="th-dark">Чёрный</button><button type="button" id="th-light">Белый</button></div></div>
+  <div class="setting"><span>Звуки</span><button type="button" class="switch" id="sw-sound" role="switch" aria-label="Звуки"></button></div>
+  <div class="setting"><span>Снег</span><button type="button" class="switch" id="sw-snow" role="switch" aria-label="Снег"></button></div>
+  <button type="button" class="btn ghost" id="logout">Выйти из аккаунта</button>
+  <button type="button" class="btn danger" id="delete">Удалить аккаунт</button>
+</section>
+
+<!-- О проекте -->
+<section class="screen center" id="s-about" hidden>
+  <button type="button" class="back" data-back aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="brand">
+    <svg class="crystal" viewBox="-100 -100 200 200" aria-hidden="true"><use class="lit" href="#flake"/></svg>
+    <h1>SnowShield</h1>
+    <p class="muted">Версия 1.0</p>
+  </div>
+  <p>Помогает защитить свой ник, номер и почту и распознать опасные ссылки. Приложение ничего не отправляет в интернет.</p>
+  <p class="muted" style="margin-top:26px">Создатель проекта</p>
+  <a class="btn" href="https://t.me/teletrollgram">Telegram-канал @teletrollgram</a>
+</section>
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <h3>Удалить аккаунт?</h3>
+    <p class="muted">Ник, пароль и отметки будут стёрты с этого телефона.</p>
+    <button type="button" class="btn danger" id="m-yes">Удалить аккаунт</button>
+    <button type="button" class="btn ghost" id="m-no">Отмена</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function () {
+'use strict';
+var $ = function (s) { return document.querySelector(s); };
+var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+/* ---------- хранилище (только на телефоне) ---------- */
+var mem = {};
+var store = {
+  get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return k in mem ? mem[k] : d; } },
+  set: function (k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+function loadAccs() { return store.get('ss_accounts', {}); }
+function saveAccs(a) { store.set('ss_accounts', a); }
+function keyOf(nick) { return 'u:' + nick.toLowerCase(); }
+var user = null;
+function me() { return user ? loadAccs()[user] : null; }
+
+var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var settings = store.get('ss_settings', { theme: 'dark', sound: true, snow: !reduced });
+
+/* ---------- SHA-256 для пароля ---------- */
+var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function rot(x, n) { return (x >>> n) | (x << (32 - n)); }
+function sha256(str) {
+  var data = new TextEncoder().encode(str), len = data.length, total = ((len + 72) >> 6) << 6;
+  var buf = new Uint8Array(total); buf.set(data); buf[len] = 0x80;
+  var dv = new DataView(buf.buffer); dv.setUint32(total - 4, (len * 8) >>> 0);
+  var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19], W = new Array(64);
+  for (var o = 0; o < total; o += 64) {
+    for (var i = 0; i < 16; i++) W[i] = dv.getInt32(o + i * 4);
+    for (i = 16; i < 64; i++) {
+      var s0 = rot(W[i-15], 7) ^ rot(W[i-15], 18) ^ (W[i-15] >>> 3), s1 = rot(W[i-2], 17) ^ rot(W[i-2], 19) ^ (W[i-2] >>> 10);
+      W[i] = (W[i-16] + s0 + W[i-7] + s1) | 0;
+    }
+    var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (i = 0; i < 64; i++) {
+      var t1 = (h + (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+      var t2 = ((rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H = [(H[0]+a)|0, (H[1]+b)|0, (H[2]+c)|0, (H[3]+d)|0, (H[4]+e)|0, (H[5]+f)|0, (H[6]+g)|0, (H[7]+h)|0];
+  }
+  return H.map(function (x) { return ('00000000' + (x >>> 0).toString(16)).slice(-8); }).join('');
+}
+function pinHash(pin, salt) { var h = salt + ':' + pin; for (var i = 0; i < 2000; i++) h = sha256(h + salt); return h; }
+function randInt(n) { var a = new Uint32Array(1), lim = 4294967296 - (4294967296 % n); do { crypto.getRandomValues(a); } while (a[0] >= lim); return a[0] % n; }
+
+/* ---------- звуки ---------- */
+var AC = null;
+function audio() {
+  if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(freq, dur, when, type, vol) {
+  if (!settings.sound) return;
+  var c = audio(); if (!c) return;
+  var t = c.currentTime + (when || 0), o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.03);
+}
+var NOTES = [1318.5, 523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1568];
+var sfx = {
+  tap: function () { tone(1568, 0.22, 0, 'sine', 0.11); tone(2349, 0.3, 0.035, 'sine', 0.06); },
+  back: function () { tone(987.77, 0.14, 0, 'sine', 0.1); tone(659.25, 0.2, 0.06, 'sine', 0.08); },
+  key: function (d) { tone(NOTES[d], 0.28, 0, 'triangle', 0.16); tone(NOTES[d] * 2, 0.14, 0, 'sine', 0.04); },
+  ok: function () { [783.99, 987.77, 1174.66, 1568].forEach(function (f, i) { tone(f, 0.45, i * 0.08, 'sine', 0.11); }); },
+  err: function () { tone(233, 0.2, 0, 'triangle', 0.18); tone(175, 0.32, 0.13, 'triangle', 0.18); }
+};
+document.addEventListener('pointerdown', function () { if (settings.sound) audio(); }, true);
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('button, a');
+  if (!t || t.closest('#keypad')) return;
+  if (t.hasAttribute('data-back')) sfx.back(); else sfx.tap();
+}, true);
+
+/* ---------- снег ---------- */
+var cv = $('#snow'), cx = cv.getContext('2d'), flakes = [], W = 0, H = 0, raf = 0, last = 0;
+function makeFlake(top) {
+  var big = Math.random() < 0.16;
+  return { x: Math.random() * W, y: top ? -12 : Math.random() * H, big: big,
+    r: big ? 5 + Math.random() * 5 : 1 + Math.random() * 2, v: big ? 16 + Math.random() * 16 : 24 + Math.random() * 36,
+    p: Math.random() * 6.28, sway: 6 + Math.random() * 20, a: 0.3 + Math.random() * 0.5, spin: (Math.random() - 0.5) * 0.9, ang: Math.random() * 6.28 };
+}
+function resize() {
+  var d = Math.min(window.devicePixelRatio || 1, 2), oldW = W;
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
+  if (Math.abs(oldW - W) > 1) { flakes = []; for (var i = 0; i < Math.min(90, Math.round(W / 5)); i++) flakes.push(makeFlake(false)); }
+}
+function frame(ts) {
+  var dt = Math.min((ts - last) / 1000, 0.05) || 0; last = ts;
+  var rgb = settings.theme === 'light' ? '80,145,215' : '255,255,255';
+  cx.clearRect(0, 0, W, H);
+  for (var i = 0; i < flakes.length; i++) {
+    var f = flakes[i];
+    f.y += f.v * dt; f.p += dt; f.ang += f.spin * dt;
+    var x = f.x + Math.sin(f.p) * f.sway;
+    if (f.y > H + 12) { flakes[i] = makeFlake(true); continue; }
+    cx.fillStyle = cx.strokeStyle = 'rgba(' + rgb + ',' + f.a + ')';
+    if (f.big) {
+      cx.save(); cx.translate(x, f.y); cx.rotate(f.ang); cx.lineWidth = 1.1; cx.beginPath();
+      for (var k = 0; k < 6; k++) {
+        cx.moveTo(0, 0); cx.lineTo(0, -f.r);
+        cx.moveTo(0, -f.r * 0.55); cx.lineTo(-f.r * 0.3, -f.r * 0.85);
+        cx.moveTo(0, -f.r * 0.55); cx.lineTo(f.r * 0.3, -f.r * 0.85);
+        cx.rotate(Math.PI / 3);
+      }
+      cx.stroke(); cx.restore();
+    } else { cx.beginPath(); cx.arc(x, f.y, f.r, 0, 6.2832); cx.fill(); }
+  }
+  raf = requestAnimationFrame(frame);
+}
+function snow() {
+  cancelAnimationFrame(raf); cx.clearRect(0, 0, W, H);
+  if (settings.snow) { last = 0; raf = requestAnimationFrame(frame); }
+}
+window.addEventListener('resize', resize);
+
+/* ---------- экраны ---------- */
+function show(id) {
+  $$('.screen').forEach(function (s) { s.hidden = s.id !== 's-' + id; });
+  $('#modal').hidden = true;
+  window.scrollTo(0, 0);
+  if (id === 'menu') renderMenu();
+  if (id === 'nick' || id === 'phone' || id === 'mail') renderChecks();
+  if (id === 'settings') renderSettings();
+}
+function go(id) { history.pushState({ s: id }, ''); show(id); }
+window.addEventListener('popstate', function (e) {
+  var s = e.state && e.state.s;
+  if (!user) { show('auth'); return; }
+  show(s && s !== 'pin' ? s : 'menu');
+});
+$$('[data-back]').forEach(function (b) { b.onclick = function () { history.back(); }; });
+$$('[data-go]').forEach(function (b) { b.onclick = function () { go(b.getAttribute('data-go')); }; });
+
+/* ---------- регистрация и вход ---------- */
+var mode = 'reg', step = 'create', pin = '', firstPin = '', pending = '', busy = false;
+function setMode(m) {
+  mode = m;
+  $('#tab-reg').classList.toggle('on', m === 'reg');
+  $('#tab-log').classList.toggle('on', m === 'log');
+  $('#nick').placeholder = m === 'reg' ? 'Придумайте ник' : 'Ваш ник';
+  $('#auth-err').textContent = '';
+}
+$('#tab-reg').onclick = function () { setMode('reg'); };
+$('#tab-log').onclick = function () { setMode('log'); };
+function authErr(t) { $('#auth-err').textContent = t; sfx.err(); }
+$('#auth-next').onclick = function () {
+  var n = $('#nick').value.trim();
+  if (!/^[A-Za-zА-Яа-яЁё0-9_.\-]{3,20}$/.test(n)) return authErr('Ник: 3–20 символов. Буквы, цифры, точка, дефис или _');
+  var exists = !!loadAccs()[keyOf(n)];
+  if (mode === 'reg' && exists) return authErr('Такой ник уже есть на этом телефоне. Нажмите «Вход».');
+  if (mode === 'log' && !exists) return authErr('Такого ника на этом телефоне нет. Нажмите «Регистрация».');
+  $('#auth-err').textContent = '';
+  $('#nick').blur();
+  pending = n; step = mode === 'reg' ? 'create' : 'enter'; pin = ''; firstPin = ''; busy = false;
+  renderPin(); go('pin');
+};
+$('#nick').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#auth-next').click(); });
+function renderDots() { $$('#dots i').forEach(function (d, i) { d.classList.toggle('on', i < pin.length); }); }
+function renderPin() {
+  var t = { create: ['Придумайте пароль', '5 цифр. Восстановить пароль нельзя.'],
+            confirm: ['Повторите пароль', 'Введите те же 5 цифр.'],
+            enter: ['Введите пароль', 'Аккаунт: ' + pending] }[step];
+  $('#pin-title').textContent = t[0]; $('#pin-sub').textContent = t[1]; $('#pin-err').textContent = ''; renderDots();
+}
+function pinFail(t) {
+  $('#pin-err').textContent = t; sfx.err(); renderDots();
+  var d = $('#dots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake');
+}
+$('#keypad').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b || busy) return;
+  var d = b.getAttribute('data-d');
+  if (d === 'del') { pin = pin.slice(0, -1); sfx.back(); }
+  else if (pin.length < 5) { pin += d; sfx.key(+d); }
+  renderDots();
+  if (pin.length === 5) { busy = true; setTimeout(submitPin, 200); }
+});
+function submitPin() {
+  busy = false;
+  var entered = pin; pin = '';
+  if ($('#s-pin').hidden) return;
+  if (step === 'create') { firstPin = entered; step = 'confirm'; renderPin(); return; }
+  var accs = loadAccs(), k = keyOf(pending);
+  if (step === 'confirm') {
+    if (entered !== firstPin) { step = 'create'; renderPin(); return pinFail('Пароли не совпали. Придумайте ещё раз.'); }
+    var bytes = new Uint8Array(16); crypto.getRandomValues(bytes);
+    var salt = Array.prototype.map.call(bytes, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    accs[k] = { nick: pending, salt: salt, hash: pinHash(entered, salt), fails: 0, lockUntil: 0, checks: {} };
+    saveAccs(accs); return login(k);
+  }
+  var a = accs[k], now = Date.now();
+  if (!a) return pinFail('Аккаунт не найден.');
+  if (a.lockUntil > now) return pinFail('Слишком много попыток. Подождите ' + Math.ceil((a.lockUntil - now) / 1000) + ' с.');
+  if (pinHash(entered, a.salt) !== a.hash) {
+    a.fails = (a.fails || 0) + 1;
+    var msg = 'Неверный пароль. Осталось попыток: ' + (5 - a.fails);
+    if (a.fails >= 5) { a.fails = 0; a.lockUntil = now + 30000; msg = '5 неверных попыток. Вход закрыт на 30 секунд.'; }
+    saveAccs(accs); return pinFail(msg);
+  }
+  a.fails = 0; a.lockUntil = 0; saveAccs(accs); login(k);
+}
+function clearTools() {
+  ['nick','phone','mail','dom'].forEach(function (k) { $('#f-' + k).value = ''; $('#r-' + k).textContent = ''; });
+  seen = {}; $('#map').textContent = '';
+  ['#nick', '#nick-in', '#sms-in', '#pw-in', '#link-in'].forEach(function (s) { $(s).value = ''; });
+  ['#nick-out', '#sms-out', '#pw-out', '#link-out', '#auth-err'].forEach(function (s) { $(s).textContent = ''; });
+  $('#gen-nick').textContent = $('#gen-pw').textContent = 'Нажмите «Придумать»';
+  $('#pw-bar').style.width = '0';
+}
+function login(k) {
+  user = k; clearTools(); sfx.ok();
+  if (history.state && history.state.s === 'pin') history.back(); else show('menu');
+}
+function logout() { user = null; clearTools(); setMode('log'); if (history.state) history.back(); else show('auth'); }
+
+/* ---------- меню и чек-листы ---------- */
+var CHECKS = {
+  nick: ['Разные ники в разных сервисах', 'В нике нет настоящего имени, года рождения и города',
+    'Разные аватарки: по одной картинке связывают аккаунты', 'В соцсетях скрыты друзья и время «был(а) в сети»'],
+  phone: ['Telegram: Конфиденциальность → Номер телефона → «Никто»', 'Telegram: «Кто может найти меня по номеру» → «Мои контакты»',
+    'Telegram: включён облачный пароль (двухэтапная проверка)', 'На SIM-карте стоит свой PIN-код',
+    'Коды из SMS я никому не называю', 'Для объявлений и регистраций есть отдельный номер'],
+  mail: ['Включена двухфакторная защита', 'У почты свой пароль, не как на других сайтах', 'Проверены устройства и активные сеансы',
+    'Нет чужих правил пересылки писем', 'Резервные телефон и почта актуальны']
+};
+var TOTAL = CHECKS.nick.length + CHECKS.phone.length + CHECKS.mail.length;
+function doneCount() { var a = me(); return a ? Object.keys(a.checks).filter(function (k) { return a.checks[k]; }).length : 0; }
+function renderMenu() {
+  var a = me(); if (!a) return;
+  var n = doneCount();
+  $('#hello').textContent = a.nick;
+  $('#status').textContent = 'Защита: ' + n + ' из ' + TOTAL + ' шагов';
+  var c = $('#grow-c'), r = n ? 20 + 80 * n / TOTAL : 0;
+  c.setAttribute('r', r); c.style.r = r + 'px';
+}
+function renderChecks() {
+  var a = me(); if (!a) return;
+  $$('.checks').forEach(function (ul) {
+    var g = ul.getAttribute('data-group'); ul.textContent = '';
+    CHECKS[g].forEach(function (text, i) {
+      var id = g + i, li = document.createElement('li'), b = document.createElement('button'),
+        box = document.createElement('i'), span = document.createElement('span');
+      b.type = 'button'; b.className = 'check' + (a.checks[id] ? ' on' : ''); b.setAttribute('aria-pressed', !!a.checks[id]);
+      span.textContent = text; b.appendChild(box); b.appendChild(span);
+      b.onclick = function () {
+        var accs = loadAccs(), acc = accs[user];
+        acc.checks[id] = !acc.checks[id]; saveAccs(accs);
+        b.classList.toggle('on', acc.checks[id]); b.setAttribute('aria-pressed', acc.checks[id]);
+        if (acc.checks[id]) tone(2093, 0.3, 0.07, 'sine', 0.08);
+      };
+      li.appendChild(b); ul.appendChild(li);
+    });
+  });
+}
+
+/* ---------- проверки ---------- */
+function report(sel, level, title, items) {
+  var el = $(sel); el.textContent = '';
+  var p = document.createElement('p'); p.className = 'verdict ' + level; p.textContent = title; el.appendChild(p);
+  if (items && items.length) {
+    var ul = document.createElement('ul');
+    items.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+    el.appendChild(ul);
+  }
+}
+function toast(t) {
+  var el = $('#toast'); el.textContent = t; el.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 1800);
+}
+function copy(sel) {
+  var t = $(sel).textContent;
+  if (t.indexOf('Нажмите') === 0) return toast('Сначала нажмите «Придумать»');
+  var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta);
+  toast(ok ? 'Скопировано' : 'Не получилось скопировать');
+}
+
+var NAMES = ['alex', 'sasha', 'dima', 'ivan', 'andrey', 'sergey', 'nikita', 'artem', 'vlad', 'misha', 'anna', 'masha', 'maria', 'dasha', 'katya', 'olga', 'nastya', 'yulia', 'polina',
+  'алекс', 'саша', 'дима', 'иван', 'андрей', 'сергей', 'никита', 'артем', 'артём', 'влад', 'миша', 'анна', 'маша', 'мария', 'даша', 'катя', 'ольга', 'настя', 'юлия', 'полина'];
+function checkNick(n) {
+  var out = [], low = n.toLowerCase();
+  if (/(19[5-9]\d|20[0-2]\d)/.test(n)) out.push('Есть число, похожее на год рождения.');
+  if (/\d{6,}/.test(n)) out.push('Длинный ряд цифр: это может читаться как номер или дата.');
+  if (/^[a-zа-яё]{3,}[_.\-][a-zа-яё]{3,}/i.test(n)) out.push('Похоже на «имя_фамилия».');
+  if (NAMES.some(function (x) { return low.indexOf(x) !== -1; })) out.push('Есть распространённое имя.');
+  if (n.length < 5) out.push('Слишком короткий: такие ники легко спутать с чужими.');
+  return out;
+}
+$('#nick-run').onclick = function () {
+  var n = $('#nick-in').value.trim();
+  if (!n) return report('#nick-out', 'warn', 'Введите свой ник.');
+  var r = checkNick(n);
+  if (!r.length) { sfx.ok(); return report('#nick-out', 'ok', 'Явных личных данных в нике не видно.'); }
+  report('#nick-out', r.length > 1 ? 'bad' : 'warn', 'Ник может вас выдавать:', r);
+};
+var ADJ = ['Frost', 'Silent', 'Polar', 'Night', 'Misty', 'Lunar', 'Icy', 'Quiet', 'Shadow', 'Cosmic', 'Winter', 'Hidden', 'Nova', 'Snowy', 'Arctic', 'Velvet'];
+var NOUN = ['Fox', 'Owl', 'Lynx', 'Wolf', 'Raven', 'Panda', 'Otter', 'Hawk', 'Comet', 'Yeti', 'Penguin', 'Orca', 'Falcon', 'Badger', 'Koala', 'Tiger'];
+$('#nick-gen').onclick = function () { $('#gen-nick').textContent = ADJ[randInt(ADJ.length)] + NOUN[randInt(NOUN.length)] + '_' + (100 + randInt(900)); };
+$('#nick-copy').onclick = function () { copy('#gen-nick'); };
+
+var SMS = [
+  [/https?:\/\/|www\.|[a-z0-9\-]+\.(ru|com|net|xyz|top|info|site|online|cc|ly)(\/|\s|$)/i, 'Есть ссылка. Не открывайте, пока не проверите адрес.', 2],
+  [/код|парол|cvv|cvc|пин-?код|\bcode\b|password/i, 'Упоминается код или пароль. Их никому не сообщают.', 3],
+  [/срочно|немедленно|заблокир|в течение|urgent|blocked|suspended/i, 'Торопят или пугают блокировкой.', 2],
+  [/выигр|приз|бонус|компенсац|выплат|подар|лотере|prize|winner|gift/i, 'Обещают деньги или подарок.', 2],
+  [/банк|безопасност|поддержк|полиц|оператор|госуслуг|bank|support|security/i, 'Представляются банком или службой.', 1],
+  [/переведи|перевод|скинь|одолжи|займ|оплати|на карту|transfer|send money/i, 'Просят деньги или оплату.', 3]
+];
+$('#sms-run').onclick = function () {
+  var t = $('#sms-in').value.trim();
+  if (!t) return report('#sms-out', 'warn', 'Вставьте текст сообщения.');
+  var found = [], score = 0;
+  SMS.forEach(function (r) { if (r[0].test(t)) { found.push(r[1]); score += r[2]; } });
+  if (score >= 5) { sfx.err(); return report('#sms-out', 'bad', 'Очень похоже на мошенничество', found); }
+  if (score >= 2) return report('#sms-out', 'warn', 'Подозрительное сообщение', found);
+  report('#sms-out', 'ok', 'Явных признаков обмана нет. Это не гарантия.', found);
+};
+
+function strength(p) {
+  var pool = 0;
+  if (/[a-z]/.test(p)) pool += 26; if (/[A-Z]/.test(p)) pool += 26; if (/\d/.test(p)) pool += 10;
+  if (/[а-яё]/i.test(p)) pool += 66; if (/[^A-Za-z0-9а-яёА-ЯЁ]/.test(p)) pool += 32;
+  var bits = p.length * Math.log(pool || 1) / Math.LN2;
+  if (/^(123456|1234567|12345678|123456789|password|qwerty|qwerty123|111111|iloveyou|admin|пароль|йцукен)$/i.test(p)) bits = 8;
+  if (/^(.)\1+$/.test(p)) bits = Math.min(bits, 10);
+  if (/^\d+$/.test(p)) bits = Math.min(bits, p.length * 3.32);
+  return bits;
+}
+$('#pw-in').addEventListener('input', function () {
+  var p = this.value, bar = $('#pw-bar');
+  if (!p) { bar.style.width = '0'; $('#pw-out').textContent = ''; return; }
+  var b = strength(p), lv = b < 40 ? 'bad' : b < 65 ? 'warn' : 'ok';
+  bar.style.width = Math.min(100, b) + '%'; bar.style.background = 'var(--' + lv + ')';
+  report('#pw-out', lv, b < 40 ? 'Слабый пароль' : b < 65 ? 'Средний пароль' : 'Надёжный по длине и набору символов');
+});
+$('#pw-gen').onclick = function () {
+  var sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '!@#$%&*?'], all = sets.join(''), out = [];
+  sets.forEach(function (s) { out.push(s[randInt(s.length)]); });
+  while (out.length < 16) out.push(all[randInt(all.length)]);
+  for (var i = out.length - 1; i > 0; i--) { var j = randInt(i + 1), t = out[i]; out[i] = out[j]; out[j] = t; }
+  $('#gen-pw').textContent = out.join('');
+};
+$('#pw-copy').onclick = function () { copy('#gen-pw'); };
+
+function checkLink(raw) {
+  var s = raw.trim();
+  if (/\s/.test(s)) return null;
+  var hasScheme = /^[a-z][a-z0-9+.\-]*:/i.test(s) && !/^[^\/]+:\d+(\/|$)/.test(s);
+  var u; try { u = new URL(hasScheme ? s : 'https://' + s); } catch (e) { return null; }
+  var host = u.hostname.toLowerCase().replace(/\.$/, ''), found = [], score = 0;
+  function add(n, t) { score += n; found.push(t); }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return { host: '', score: 3, found: ['Это не адрес сайта, а команда «' + u.protocol + '». Не открывайте.'] };
+  if (host.indexOf('.') === -1 && host.indexOf('[') !== 0) return null;
+  var ip = /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.indexOf('[') === 0;
+  var parts = host.split('.'), main = parts.slice(-2).join('.');
+  if (parts.length > 2 && /^(co|com|org|net)\.[a-z]{2}$/.test(main)) main = parts.slice(-3).join('.');
+  if (ip) main = host;
+  if (hasScheme && u.protocol === 'http:') add(1, 'Нет шифрования (http вместо https).');
+  if (u.username || u.password) add(3, 'В адресе есть «@»: настоящий сайт тот, что после неё.');
+  if (ip) add(3, 'Вместо имени сайта стоят цифры IP-адреса.');
+  if (/(^|\.)xn--/.test(host)) add(2, 'В имени сайта нелатинские буквы. Проверьте, не подделка ли это.');
+  if (!ip && parts.length > 4) add(2, 'Слишком много частей в адресе.');
+  var brands = { telegram: ['telegram.org', 'telegram.me'], whatsapp: ['whatsapp.com'], instagram: ['instagram.com'], gosuslugi: ['gosuslugi.ru'],
+    sberbank: ['sberbank.ru', 'sberbank.com'], paypal: ['paypal.com'], steam: ['steampowered.com', 'steamcommunity.com'], vk: ['vk.com', 'vk.ru', 'vk.cc', 'vk.me'] };
+  var tokens = host.split(/[.\-]/);
+  Object.keys(brands).forEach(function (b) {
+    var hit = b.length > 5 ? host.indexOf(b) !== -1 : tokens.indexOf(b) !== -1;
+    if (hit && brands[b].indexOf(main) === -1) add(3, 'В адресе есть «' + b + '», но это не известный мне официальный домен.');
+  });
+  if (/^(bit\.ly|tinyurl\.com|t\.co|goo\.gl|clck\.ru|is\.gd|cutt\.ly|rb\.gy|vk\.cc|ow\.ly)$/.test(host)) add(2, 'Сокращённая ссылка: не видно, куда она ведёт.');
+  if (/\.(xyz|top|click|tk|ml|ga|cf|gq|zip|mov)$/.test(host)) add(1, 'Доменная зона, которую часто берут мошенники.');
+  if (/login|verify|secure|account|bonus|free|gift|prize/i.test(host + u.pathname)) add(1, 'Слова-приманки в адресе (вход, бонус, подарок).');
+  if (u.port) add(1, 'Необычный порт: ' + u.port + '.');
+  if (/\.apk$/i.test(u.pathname)) add(2, 'Ведёт на APK-файл. Ставьте только то, чему доверяете.');
+  return { host: main, score: score, found: found };
+}
+$('#link-run').onclick = function () {
+  var r = checkLink($('#link-in').value);
+  if (!r) return report('#link-out', 'warn', 'Это не похоже на ссылку. Вставьте адрес целиком, без пробелов.');
+  var items = (r.host ? ['Настоящий домен: ' + r.host] : []).concat(r.found);
+  if (r.score >= 3) { sfx.err(); return report('#link-out', 'bad', 'Опасно, лучше не открывать', items); }
+  if (r.score >= 1) return report('#link-out', 'warn', 'Есть подозрительные признаки', items);
+  report('#link-out', 'ok', 'Явных признаков обмана нет. Это не гарантия.', items);
+};
+
+
+/* ---------- поиск своих следов ---------- */
+var SITES={GitHub:'github.com/@',GitLab:'gitlab.com/@',Reddit:'www.reddit.com/user/@',VK:'vk.com/@',Instagram:'www.instagram.com/@/',TikTok:'www.tiktok.com/@@',YouTube:'www.youtube.com/@@',X:'x.com/@',Facebook:'www.facebook.com/@',Twitch:'www.twitch.tv/@',Steam:'steamcommunity.com/id/@',Pinterest:'www.pinterest.com/@/',SoundCloud:'soundcloud.com/@',Medium:'medium.com/@@',Habr:'habr.com/ru/users/@/',Pikabu:'pikabu.ru/@@',DockerHub:'hub.docker.com/u/@',Keybase:'keybase.io/@',Chess:'www.chess.com/member/@'};
+var seen={};
+function svg(tag,attrs,text){var e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(text)e.textContent=text;return e;}
+function drawMap(){
+  var map=$('#map'),names=Object.keys(seen);map.textContent='';
+  names.forEach(function(n,i){var a=i*2*Math.PI/names.length-Math.PI/2,r=i%2?125:85,x=r*Math.cos(a),y=r*Math.sin(a);
+    map.appendChild(svg('line',{x1:0,y1:0,x2:x,y2:y,style:'stroke:var(--line)'}));
+    map.appendChild(svg('circle',{cx:x,cy:y,r:8,style:'fill:var(--ok)'}));
+    map.appendChild(svg('text',{x:x,y:y+21,'text-anchor':'middle',style:'fill:var(--text);font-size:11px'},n));});
+  map.appendChild(svg('circle',{r:20,style:'fill:var(--ice)'}));
+}
+function link(box,name,url,mark){
+  var row=document.createElement('div'),a=document.createElement('a');row.className='row';
+  a.className='btn ghost';a.textContent=name;a.href=url;row.appendChild(a);
+  if(mark){var b=document.createElement('button');b.type='button';b.className='btn ghost';b.style.width='110px';b.textContent=seen[name]?'✓':'Нашёл';
+    b.onclick=function(){if(seen[name])delete seen[name];else seen[name]=1;b.textContent=seen[name]?'✓':'Нашёл';drawMap();};row.appendChild(b);}
+  box.appendChild(row);
+}
+$('#f-nick').addEventListener('input',function(){
+  var u=this.value.trim().replace(/^@/,''),box=$('#r-nick');box.textContent='';seen={};drawMap();
+  if(!/^[A-Za-z0-9._-]{2,40}$/.test(u))return;
+  if(/^[A-Za-z0-9_]{4,32}$/.test(u))link(box,'Telegram: что видно в профиле','https://t.me/'+u);
+  engines(box,u);
+  Object.keys(SITES).forEach(function(n){link(box,n,'https://'+SITES[n].replace(/@$|@(?=\/$)/,u),true);});
+});
+function engines(box,v){
+  var q=encodeURIComponent('"'+v+'"');
+  link(box,'Google','https://www.google.com/search?q='+q);
+  link(box,'Яндекс','https://yandex.ru/search/?text='+q);
+  link(box,'DuckDuckGo','https://duckduckgo.com/?q='+q);
+  link(box,'Bing','https://www.bing.com/search?q='+q);
+}
+function exact(kind,re){
+  $('#f-'+kind).addEventListener('input',function(){
+    var v=this.value.trim(),box=$('#r-'+kind);box.textContent='';
+    if(!re.test(v))return;
+    if(kind==='phone')link(box,'Telegram: виден ли мой номер','https://t.me/+'+v.replace(/\D/g,''));
+    if(kind==='mail')link(box,'Утечки: Have I Been Pwned','https://haveibeenpwned.com/');
+    engines(box,v);
+  });
+}
+exact('phone',/^\+?[\d\s()-]{7,20}$/);
+exact('mail',/^[^\s@"]+@[^\s@"]+\.[^\s@"]+$/);
+
+$('#f-dom').addEventListener('input',function(){
+  var v=this.value.trim().toLowerCase().replace(/^https?:\/\//,'').split('/')[0],box=$('#r-dom');box.textContent='';
+  var ip=/^(\d{1,3}\.){3}\d{1,3}$/.test(v), dom=!ip&&/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(v);
+  if(!ip&&!dom)return;
+  link(box,'WHOIS','https://who.is/whois'+(ip?'-ip/ip-address/':'/')+v);
+  if(dom){
+    link(box,'DNS-записи','https://dnschecker.org/all-dns-records-of-domain.php?query='+v+'&rtype=ALL');
+    link(box,'Поддомены (crt.sh)','https://crt.sh/?q='+v);
+    link(box,'Архив сайта (Wayback)','https://web.archive.org/web/*/'+v);
+    link(box,'Проверка urlscan.io','https://urlscan.io/search/#domain:'+v);
+  } else link(box,'Открытые порты (Shodan)','https://www.shodan.io/host/'+v);
+  link(box,'VirusTotal','https://www.virustotal.com/gui/'+(ip?'ip-address/':'domain/')+v);
+});
+
+/* ---------- настройки ---------- */
+function applySettings() {
+  document.documentElement.setAttribute('data-theme', settings.theme);
+  store.set('ss_settings', settings);
+}
+function renderSettings() {
+  $('#th-dark').classList.toggle('on', settings.theme === 'dark');
+  $('#th-light').classList.toggle('on', settings.theme === 'light');
+  $('#sw-sound').setAttribute('aria-checked', settings.sound);
+  $('#sw-snow').setAttribute('aria-checked', settings.snow);
+}
+function setTheme(t) { settings.theme = t; applySettings(); renderSettings(); }
+$('#th-dark').onclick = function () { setTheme('dark'); };
+$('#th-light').onclick = function () { setTheme('light'); };
+$('#theme-quick').onclick = function () { setTheme(settings.theme === 'dark' ? 'light' : 'dark'); };
+$('#sw-sound').onclick = function () { settings.sound = !settings.sound; applySettings(); renderSettings(); sfx.tap(); };
+$('#sw-snow').onclick = function () { settings.snow = !settings.snow; applySettings(); renderSettings(); snow(); };
+$('#logout').onclick = logout;
+$('#delete').onclick = function () { $('#modal').hidden = false; };
+$('#m-no').onclick = function () { $('#modal').hidden = true; };
+$('#m-yes').onclick = function () { var a = loadAccs(); delete a[user]; saveAccs(a); $('#modal').hidden = true; logout(); setMode('reg'); toast('Аккаунт удалён'); };
+
+applySettings(); resize(); snow(); renderSettings();
+})();
+</script>
+</body>
+</html>
